@@ -1,0 +1,233 @@
+<title>NSE and Gold Intraday Course</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap">
+<style>
+/* Layout: a study binder. Fixed left index of modules, one module open at a time, a cost-in-R calculator pinned under the index. */
+:root {
+  --bg: #f5f6f3;
+  --panel: #ffffff;
+  --ink: #1b2420;
+  --muted: #5d6a64;
+  --line: #d9ded8;
+  --accent: #1f6b5c;      /* trading-desk green */
+  --gold: #a8740f;        /* gold track */
+  --nse: #2c5fa8;         /* NSE track */
+  --code-bg: #eef1ec;
+  --ok: #2e7d4f;
+  --bad: #b23b32;
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121715; --panel: #1a211e; --ink: #e3e9e5; --muted: #9aa8a1; --line: #2c3631;
+    --accent: #5fbfa6; --gold: #e0b24f; --nse: #7fa8e6; --code-bg: #222b27; --ok: #6cc28f; --bad: #ec7f75;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121715; --panel: #1a211e; --ink: #e3e9e5; --muted: #9aa8a1; --line: #2c3631;
+  --accent: #5fbfa6; --gold: #e0b24f; --nse: #7fa8e6; --code-bg: #222b27; --ok: #6cc28f; --bad: #ec7f75;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.6; }
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.shell { display: grid; grid-template-columns: 290px minmax(0, 1fr); min-height: 100vh; }
+.side {
+  position: sticky; top: env(safe-area-inset-top, 0px); align-self: start; height: 100vh; overflow-y: auto;
+  border-right: 1px solid var(--line); background: var(--panel);
+  padding-block: 24px; padding-left: max(18px, env(safe-area-inset-left, 0px)); padding-right: 18px;
+  display: flex; flex-direction: column; gap: 20px;
+}
+.brand { display: grid; gap: 4px; }
+.brand h1 { font-family: var(--font-display); font-size: 1.35rem; line-height: 1.2; margin: 0; text-wrap: balance; }
+.brand p { margin: 0; color: var(--muted); font-size: 0.85rem; }
+nav { display: grid; gap: 14px; }
+.group-label { font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 4px; }
+.group-label.nse { color: var(--nse); }
+.group-label.gold { color: var(--gold); }
+nav ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav a {
+  display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px;
+  color: var(--ink); text-decoration: none; font-size: 0.93rem;
+}
+nav a:hover { background: var(--code-bg); }
+nav a[aria-current="page"] { background: var(--code-bg); font-weight: 600; box-shadow: inset 3px 0 0 var(--accent); }
+.tick { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--line); flex: none; }
+.tick.done { background: var(--ok); border-color: var(--ok); }
+
+.calc { border: 1px solid var(--line); border-radius: 8px; padding: 12px; display: grid; gap: 8px; font-size: 0.85rem; }
+.calc h2 { font-size: 0.8rem; letter-spacing: 0.06em; text-transform: uppercase; margin: 0; color: var(--muted); }
+.calc label { display: grid; grid-template-columns: 1fr 84px; align-items: center; gap: 8px; }
+.calc input { width: 100%; font: inherit; font-family: var(--font-mono); padding: 4px 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--ink); }
+.calc output { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.calc .res { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding-top: 6px; border-top: 1px dashed var(--line); }
+.calc .verdict { grid-column: 1 / -1; font-size: 0.8rem; }
+
+main { padding-block: 32px 64px; padding-left: max(28px, env(safe-area-inset-left, 0px)); padding-right: max(28px, env(safe-area-inset-right, 0px)); min-width: 0; }
+.mobile-nav { display: none; }
+article { max-width: 72ch; margin: 0 auto; min-width: 0; }
+.track-tag { display: inline-block; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 8px; border-radius: 4px; border: 1px solid currentColor; margin-bottom: 8px; }
+.track-tag.nse { color: var(--nse); } .track-tag.gold { color: var(--gold); } .track-tag.core { color: var(--accent); }
+article h1 { font-family: var(--font-display); font-size: clamp(1.7rem, 3.5vw, 2.3rem); line-height: 1.15; margin: 0 0 16px; text-wrap: balance; }
+article h2 { font-family: var(--font-display); font-size: 1.4rem; margin: 40px 0 10px; padding-top: 12px; border-top: 1px solid var(--line); text-wrap: balance; }
+article h3 { font-size: 1.08rem; margin: 28px 0 8px; }
+article p, article li { max-width: 68ch; }
+article blockquote { margin: 20px 0; padding: 12px 16px; border-left: 3px solid var(--gold); background: var(--panel); border-radius: 0 6px 6px 0; }
+article blockquote p { margin: 0; }
+code { font-family: var(--font-mono); font-size: 0.88em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--code-bg); padding: 12px 14px; border-radius: 6px; overflow-x: auto; line-height: 1.45; font-size: 0.85rem; }
+pre code { background: none; padding: 0; font-size: inherit; }
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+table { border-collapse: collapse; width: 100%; font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; vertical-align: top; padding: 7px 10px; border-bottom: 1px solid var(--line); }
+th { background: var(--code-bg); font-weight: 600; }
+tr:last-child td { border-bottom: none; }
+figure.chart { margin: 24px 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); max-width: 100%; }
+.chart-scroll { overflow-x: auto; }
+.chart-scroll svg { width: 100%; min-width: 560px; height: auto; display: block; }
+figure.chart figcaption { font-size: 0.82rem; color: var(--muted); margin-top: 6px; }
+details { margin: 16px 0; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); padding: 8px 14px; }
+details summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+details[open] summary { margin-bottom: 8px; }
+
+.pager { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--line); }
+.pager a { text-decoration: none; padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+.done-toggle { display: flex; align-items: center; gap: 8px; margin-top: 32px; font-size: 0.92rem; }
+.done-toggle input { width: 18px; height: 18px; accent-color: var(--ok); }
+.disclaimer { font-size: 0.8rem; color: var(--muted); margin: 0; }
+
+@media (max-width: 860px) {
+  .shell { grid-template-columns: minmax(0, 1fr); }
+  .side { display: none; }
+  .mobile-nav { display: grid; gap: 8px; margin: 0 auto 20px; max-width: 72ch; }
+  .mobile-nav select { font: inherit; padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); width: 100%; }
+  main { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 20px 48px; }
+}
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+
+<div class="shell">
+  <aside class="side" aria-label="Course modules">
+    <div class="brand">
+      <h1>NSE and Gold Intraday Course</h1>
+      <p>From basics to a professional process. Teaching only: no live calls.</p>
+    </div>
+    <nav id="nav"></nav>
+    <section class="calc" aria-labelledby="calc-h">
+      <h2 id="calc-h">Cost in R</h2>
+      <label for="c-cost">Round-trip cost %<input id="c-cost" type="number" step="0.01" min="0" value="0.10"></label>
+      <label for="c-stop">Stop distance %<input id="c-stop" type="number" step="0.01" min="0.01" value="0.22"></label>
+      <label for="c-rr">Target (R)<input id="c-rr" type="number" step="0.1" min="0.1" value="2"></label>
+      <div class="res">
+        <span>Cost per trade</span><output id="o-cost"></output>
+        <span>Break-even win rate</span><output id="o-be"></output>
+        <span class="verdict" id="o-v"></span>
+      </div>
+    </section>
+    <p class="disclaimer">Charts use past bars from the desk's data. Paper and demo practice only.</p>
+  </aside>
+  <main>
+    <div class="mobile-nav">
+      <label for="mnav" class="group-label">Module</label>
+      <select id="mnav"></select>
+    </div>
+    <article id="content" aria-live="polite"></article>
+  </main>
+</div>
+
+<script id="pages" type="application/json">__PAGES_JSON__</script>
+<script>
+(function () {
+  var pages = JSON.parse(document.getElementById('pages').textContent);
+  var byId = {}; pages.forEach(function (p, i) { p.i = i; byId[p.id] = p; });
+  var KEY = 'course-done-v1';
+  function loadDone() { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } }
+  function saveDone(d) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} }
+  var done = loadDone();
+
+  function trackClass(g) { return g === 'NSE track' ? 'nse' : g === 'Gold track' ? 'gold' : 'core'; }
+
+  function buildNav() {
+    var nav = document.getElementById('nav'), sel = document.getElementById('mnav');
+    nav.innerHTML = ''; sel.innerHTML = '';
+    var groups = [];
+    pages.forEach(function (p) { if (groups.indexOf(p.group) < 0) groups.push(p.group); });
+    groups.forEach(function (g) {
+      var wrap = document.createElement('div');
+      var h = document.createElement('p'); h.className = 'group-label ' + trackClass(g); h.textContent = g; wrap.appendChild(h);
+      var ul = document.createElement('ul');
+      var og = document.createElement('optgroup'); og.label = g;
+      pages.filter(function (p) { return p.group === g; }).forEach(function (p) {
+        var li = document.createElement('li'), a = document.createElement('a');
+        a.href = '#' + p.id; a.dataset.id = p.id;
+        var t = document.createElement('span'); t.className = 'tick' + (done[p.id] ? ' done' : ''); t.setAttribute('aria-hidden', 'true');
+        a.appendChild(t); a.appendChild(document.createTextNode(p.label));
+        li.appendChild(a); ul.appendChild(li);
+        var o = document.createElement('option'); o.value = p.id; o.textContent = (done[p.id] ? '✓ ' : '') + p.label; og.appendChild(o);
+      });
+      wrap.appendChild(ul); nav.appendChild(wrap); sel.appendChild(og);
+    });
+  }
+
+  function render(id) {
+    var p = byId[id] || pages[0];
+    var el = document.getElementById('content');
+    var html = p.html;
+    var tag = '<span class="track-tag ' + trackClass(p.group) + '">' + p.group + '</span>';
+    el.innerHTML = tag + html;
+    el.querySelectorAll('table').forEach(function (t) {
+      var w = document.createElement('div'); w.className = 'table-wrap'; t.parentNode.insertBefore(w, t); w.appendChild(t);
+    });
+    el.querySelectorAll('a[href^="http"]').forEach(function (a) { a.target = '_blank'; a.rel = 'noopener'; });
+    // done toggle
+    var dt = document.createElement('label'); dt.className = 'done-toggle'; dt.htmlFor = 'done-' + p.id;
+    var cb = document.createElement('input'); cb.type = 'checkbox'; cb.id = 'done-' + p.id; cb.checked = !!done[p.id];
+    cb.addEventListener('change', function () { done[p.id] = cb.checked; saveDone(done); buildNav(); mark(p.id); });
+    dt.appendChild(cb); dt.appendChild(document.createTextNode('I have done the quiz and the drill for this module'));
+    el.appendChild(dt);
+    // pager
+    var pg = document.createElement('div'); pg.className = 'pager';
+    var prev = pages[p.i - 1], next = pages[p.i + 1];
+    pg.innerHTML = (prev ? '<a href="#' + prev.id + '">← ' + prev.label + '</a>' : '<span></span>') +
+                   (next ? '<a href="#' + next.id + '">' + next.label + ' →</a>' : '');
+    el.appendChild(pg);
+    mark(p.id);
+    document.getElementById('mnav').value = p.id;
+  }
+  function mark(id) {
+    document.querySelectorAll('#nav a').forEach(function (a) {
+      if (a.dataset.id === id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+  }
+  function route(scroll) {
+    var id = (location.hash || '').slice(1);
+    if (!byId[id]) id = 'start';
+    render(id);
+    if (scroll) window.scrollTo(0, 0);
+  }
+  document.getElementById('mnav').addEventListener('change', function (e) { location.hash = e.target.value; });
+  window.addEventListener('hashchange', function () { route(true); });
+
+  // cost-in-R calculator
+  function calc() {
+    var c = parseFloat(document.getElementById('c-cost').value), s = parseFloat(document.getElementById('c-stop').value),
+        rr = parseFloat(document.getElementById('c-rr').value);
+    var oc = document.getElementById('o-cost'), ob = document.getElementById('o-be'), ov = document.getElementById('o-v');
+    if (!(c >= 0) || !(s > 0) || !(rr > 0)) { oc.textContent = '–'; ob.textContent = '–'; ov.textContent = 'Enter positive numbers.'; return; }
+    var r = c / s, be = (1 + r) / (1 + rr);
+    oc.textContent = r.toFixed(2) + ' R';
+    ob.textContent = (be * 100).toFixed(0) + '%';
+    ov.textContent = r <= 0.1 ? 'Cost is small against the stop.' : r <= 0.2 ? 'Workable, if the setup has a real edge.' : 'Costs eat the edge: widen the stop or use a cheaper instrument.';
+    ov.style.color = r <= 0.1 ? 'var(--ok)' : r <= 0.2 ? 'var(--muted)' : 'var(--bad)';
+  }
+  ['c-cost', 'c-stop', 'c-rr'].forEach(function (id) { document.getElementById(id).addEventListener('input', calc); });
+
+  buildNav(); calc(); route(false);
+})();
+</script>
